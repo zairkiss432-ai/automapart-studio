@@ -1,0 +1,255 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoMapart Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101820;color:#fff;font-family:Arial,sans-serif}
+header{background:#182b38;padding:20px;text-align:center}
+header h1{margin:0;color:#65e6b4}
+main{max-width:900px;margin:auto;padding:15px}
+.panel{background:#1b2b38;padding:16px;border-radius:14px;margin:14px 0}
+h2{font-size:19px;color:#65e6b4}
+label{display:block;margin:12px 0 6px}
+input,select,button{width:100%;padding:12px;border-radius:9px;border:0;margin:5px 0;font-size:15px}
+button{background:#65e6b4;color:#10251e;font-weight:bold}
+button:disabled{opacity:.4}
+canvas{max-width:100%;height:auto;background:#263744;border-radius:8px}
+.preview{display:flex;justify-content:center;overflow:auto}
+.parts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.part{background:#263744;padding:10px;border-radius:10px;min-width:0}
+.part canvas{width:100%}
+small{color:#b8c9d4}
+.rowbuttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+</style>
+</head>
+<body>
+<header>
+<h1>🗺️ AutoMapart Studio</h1>
+<p>Tu creador de Maparts para Minecraft Bedrock</p>
+</header>
+<main>
+<div class="panel">
+<h2>1. Elegir imagen</h2>
+<input type="file" id="file" accept="image/*">
+<small>Selecciona una imagen desde tu celular.</small>
+</div>
+
+<div class="panel">
+<h2>2. Configuración del Mapart</h2>
+<label>Tamaño</label>
+<select id="size">
+<option>128x128</option>
+<option>256x256</option>
+<option>128x256</option>
+<option>256x128</option>
+<option>384x384</option>
+<option>384x256</option>
+<option>256x384</option>
+<option value="custom">Personalizado</option>
+</select>
+<div id="custom" style="display:none">
+<label>Ancho</label><input id="w" type="number" value="128" min="1" max="384">
+<label>Alto</label><input id="h" type="number" value="128" min="1" max="384">
+</div>
+<label>Materiales</label>
+<select id="material">
+<option value="all">Todos los materiales</option>
+<option value="concrete">Concreto</option>
+<option value="terracotta">Terracota</option>
+<option value="wool">Lana</option>
+<option value="stone">Piedra</option>
+<option value="wood">Madera</option>
+<option value="quartz">Cuarzo</option>
+</select>
+<p><small>Grosor del Mapart: 1 bloque. Vista superior.</small></p>
+<button id="generate">Crear Mapart</button>
+</div>
+
+<div class="panel">
+<h2>3. Vista previa</h2>
+<div class="preview"><canvas id="preview"></canvas></div>
+<p id="info">Carga una imagen para comenzar.</p>
+</div>
+
+<div class="panel">
+<h2>4. Dividir en 4 partes</h2>
+<div class="parts">
+<div class="part">Parte 1<canvas id="p0"></canvas><button onclick="downloadPart(0)">Descargar</button></div>
+<div class="part">Parte 2<canvas id="p1"></canvas><button onclick="downloadPart(1)">Descargar</button></div>
+<div class="part">Parte 3<canvas id="p2"></canvas><button onclick="downloadPart(2)">Descargar</button></div>
+<div class="part">Parte 4<canvas id="p3"></canvas><button onclick="downloadPart(3)">Descargar</button></div>
+</div>
+</div>
+
+<div class="panel">
+<h2>5. Construcción por filas</h2>
+<p>Fila actual: <strong id="rowNumber">1</strong></p>
+<div class="rowbuttons">
+<button onclick="changeRow(-1)">Fila anterior</button>
+<button onclick="changeRow(1)">Fila siguiente</button>
+</div>
+<canvas id="rowCanvas"></canvas>
+<button onclick="downloadRow()">Descargar fila</button>
+</div>
+
+<div class="panel">
+<h2>6. Materiales necesarios</h2>
+<div id="materials">Primero crea un Mapart.</div>
+<button onclick="downloadCSV()">Descargar lista CSV</button>
+<button onclick="downloadGuide()">Descargar guía TXT</button>
+</div>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+let original=null,generated=null,parts=[],row=0,counts={};
+const canvases=[$('p0'),$('p1'),$('p2'),$('p3')];
+
+$('size').onchange=()=>{
+$('custom').style.display=$('size').value==='custom'?'block':'none';
+};
+
+$('file').onchange=e=>{
+const f=e.target.files[0];
+if(!f)return;
+const img=new Image();
+img.onload=()=>{original=img;$('info').textContent='Imagen cargada. Ya puedes crear tu Mapart.'};
+img.src=URL.createObjectURL(f);
+};
+
+const palettes={
+concrete:[
+['Blanco','#d9d9d9'],['Naranja','#e76b20'],['Magenta','#b02e9b'],
+['Azul claro','#3ab3da'],['Amarillo','#f0c51c'],['Verde lima','#70b919'],
+['Rosa','#ed8dac'],['Gris','#414141'],['Gris claro','#999999'],
+['Cian','#168b9c'],['Morado','#64209c'],['Azul','#303c9c'],
+['Marrón','#603b20'],['Verde','#496b20'],['Rojo','#a51f20'],['Negro','#171717']
+],
+terracotta:[
+['Blanca','#d1b1a1'],['Naranja','#a14b22'],['Magenta','#95576c'],
+['Azul claro','#706c8a'],['Amarilla','#ba8524'],['Verde lima','#677534'],
+['Rosa','#a15352'],['Gris','#392a25'],['Gris claro','#876b62'],
+['Cian','#565b5b'],['Morada','#764456'],['Azul','#4a3b5b'],
+['Marrón','#4d3324'],['Verde','#4b532e'],['Roja','#8e3c2e'],['Negra','#251610']
+],
+wool:[
+['Blanca','#eeeeee'],['Naranja','#e87520'],['Magenta','#b52c9c'],
+['Azul claro','#45b8d4'],['Amarilla','#eecb25'],['Verde lima','#75b82a'],
+['Rosa','#e88ca9'],['Gris','#454545'],['Gris claro','#999999'],
+['Cian','#159c9a'],['Morada','#7131a2'],['Azul','#343e9d'],
+['Marrón','#65412b'],['Verde','#547b2b'],['Roja','#a92122'],['Negra','#191919']
+],
+stone:[
+['Piedra','#858585'],['Roca oscura','#505050'],['Andesita','#777777'],['Diorita','#bcbcbc']
+],
+wood:[
+['Roble','#9a713d'],['Abeto','#684b31'],['Abedul','#d6c48b'],['Jungla','#a77a51']
+],
+quartz:[
+['Cuarzo','#e7e0d5'],['Cuarzo oscuro','#bcb4a8']
+]
+};
+
+function hexRGB(hex){return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))}
+function nearest(r,g,b,palette){
+let best=palette[0],distance=Infinity;
+palette.forEach(item=>{
+const c=hexRGB(item[1]);
+const d=(r-c[0])**2+(g-c[1])**2+(b-c[2])**2;
+if(d<distance){distance=d;best=item}
+});
+return best;
+}
+
+$('generate').onclick=()=>{
+if(!original){alert('Primero selecciona una imagen.');return}
+let w,h;
+if($('size').value==='custom'){
+w=+$('w').value;h=+$('h').value;
+}else{
+[w,h]=$('size').value.split('x').map(Number);
+}
+if(!w||!h||w>384||h>384){alert('Usa medidas entre 1 y 384.');return}
+const source=document.createElement('canvas');
+source.width=w;source.height=h;
+const sctx=source.getContext('2d');
+sctx.fillStyle='#ffffff';sctx.fillRect(0,0,w,h);
+sctx.drawImage(original,0,0,w,h);
+const data=sctx.getImageData(0,0,w,h);
+const family=$('material').value;
+let palette=family==='all'?Object.values(palettes).flat():palettes[family];
+const unique=[...new Map(palette.map(p=>[p[0],p])).values()];
+counts={};
+generated=document.createElement('canvas');
+generated.width=w;generated.height=h;
+const ctx=generated.getContext('2d');
+const output=ctx.createImageData(w,h);
+for(let i=0;i<data.data.length;i+=4){
+const color=nearest(data.data[i],data.data[i+1],data.data[i+2],unique);
+const rgb=hexRGB(color[1]);
+output.data[i]=rgb[0];output.data[i+1]=rgb[1];output.data[i+2]=rgb[2];output.data[i+3]=255;
+counts[color[0]]=(counts[color[0]]||0)+1;
+}
+ctx.putImageData(output,0,0);
+$('preview').width=w;$('preview').height=h;
+$('preview').getContext('2d').drawImage(generated,0,0);
+const midX=Math.ceil(w/2),midY=Math.ceil(h/2);
+const areas=[[0,0,midX,midY],[midX,0,w-midX,midY],[0,midY,midX,h-midY],[midX,midY,w-midX,h-midY]];
+parts=areas.map(([x,y,pw,ph])=>{
+const c=document.createElement('canvas');c.width=pw;c.height=ph;
+c.getContext('2d').drawImage(generated,x,y,pw,ph,0,0,pw,ph);
+return c;
+});
+parts.forEach((p,i)=>{
+canvases[i].width=p.width;canvases[i].height=p.height;
+canvases[i].getContext('2d').drawImage(p,0,0);
+});
+row=0;showRow();
+$('info').textContent=`Mapart creado: ${w} x ${h} bloques. Grosor: 1 bloque.`;
+showMaterials();
+};
+
+function download(canvas,name){
+const a=document.createElement('a');
+a.download=name+'.png';a.href=canvas.toDataURL('image/png');a.click();
+}
+function downloadPart(i){if(parts[i])download(parts[i],'Mapart_parte_'+(i+1))}
+function showRow(){
+if(!generated)return;
+const c=$('rowCanvas'),ctx=c.getContext('2d');
+c.width=generated.width;c.height=1;
+ctx.drawImage(generated,0,row,generated.width,1,0,0,generated.width,1);
+$('rowNumber').textContent=(row+1)+' / '+generated.height;
+}
+function changeRow(n){
+if(!generated)return;
+row=Math.max(0,Math.min(generated.height-1,row+n));showRow();
+}
+function downloadRow(){if(generated)download($('rowCanvas'),'Mapart_fila_'+(row+1))}
+function showMaterials(){
+$('materials').innerHTML=Object.entries(counts).map(([name,n])=>
+`<p>${name}: <b>${n}</b> bloques — ${Math.ceil(n/64)} stacks de 64</p>`
+).join('');
+}
+function downloadCSV(){
+if(!generated)return alert('Primero crea un Mapart.');
+let csv='Material,Bloques,Stacks de 64\n';
+Object.entries(counts).forEach(([name,n])=>csv+=`${name},${n},${Math.ceil(n/64)}\n`);
+saveText(csv,'materiales_mapart.csv','text/csv');
+}
+function downloadGuide(){
+if(!generated)return alert('Primero crea un Mapart.');
+saveText(`AUTOMAPART STUDIO\nMapart de ${generated.width} x ${generated.height}\nGrosor: 1 bloque\n\nConstruye desde la fila 1 hasta la última.\nUsa las 4 partes descargadas como referencia.\nCada píxel representa un bloque visto desde arriba.\n`,'guia_mapart.txt','text/plain');
+}
+function saveText(content,name,type){
+const a=document.createElement('a');
+a.href=URL.createObjectURL(new Blob([content],{type}));
+a.download=name;a.click();URL.revokeObjectURL(a.href);
+}
+</script>
+</body>
+</html>
