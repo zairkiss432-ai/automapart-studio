@@ -83,8 +83,8 @@ a{color:var(--green)}.hidden{display:none!important}
 <section>
 <h2>5. Crear mapart</h2>
 <div class="actions"><button id="generate">Generar mapart y partes</button><button class="secondary" id="downloadFull" disabled>Descargar mapart PNG</button></div>
-<div class="actions"><button id="exportStructure" disabled>Descargar .mcstructure</button><button id="exportPack" disabled>Descargar .mcpack</button><button id="exportAllParts" class="secondary" disabled>Descargar partes .mcpack</button></div>
-<p class="note">Exporta bloques reales de Minecraft Bedrock en estructuras NBT. Para crear paquetes .mcpack se necesita conexión a Internet para cargar el compresor ZIP.</p>
+<div class="actions"><button id="exportStructure" disabled>Descargar partes .mcstructure (64×64)</button><button id="exportPack" disabled>Descargar partes .mcpack (64×64)</button><button id="exportAllParts" class="secondary" disabled>Descargar partes .mcpack</button></div>
+<p class="note">Las descargas .mcstructure y .mcpack dividen automáticamente todo el mapart en partes de hasta 64×64 bloques. Por ejemplo, un mapa de 128×128 genera 4 archivos; mapas mayores generan todas las partes necesarias. Para crear paquetes .mcpack se necesita conexión a Internet para cargar el compresor ZIP.</p>
 <div id="status" class="status" aria-live="polite"></div>
 <div class="preview"><div><h3>Vista previa completa</h3><canvas id="fullCanvas"></canvas></div><div id="parts" class="grid"></div></div>
 </section>
@@ -288,8 +288,39 @@ async function saveMcpack(bounds,name){
  const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE'});
  downloadBlob(blob,name+'.mcpack');
 }
-$('exportStructure').onclick=()=>{if(blockMap.length)saveStructure(fullBounds(),'automapart-completo');};
-$('exportPack').onclick=()=>{if(blockMap.length)saveMcpack(fullBounds(),'automapart-completo');};
+$('exportStructure').onclick=async()=>{
+ if(!blockMap.length)return;
+ const tile=64, totalX=Math.ceil(fullCanvas.width/tile), totalZ=Math.ceil(fullCanvas.height/tile);
+ let partNumber=0;
+ for(let z=0;z<fullCanvas.height;z+=tile){
+  for(let x=0;x<fullCanvas.width;x+=tile){
+   partNumber++;
+   const bounds={x,z,w:Math.min(tile,fullCanvas.width-x),h:Math.min(tile,fullCanvas.height-z)};
+   const filename=`automapart_parte_${String(partNumber).padStart(2,'0')}_${bounds.w}x${bounds.h}`;
+   saveStructure(bounds,filename);
+   // Pausa breve para que el navegador procese cada descarga.
+   await new Promise(resolve=>setTimeout(resolve,350));
+  }
+ }
+ $('status').textContent=`Se solicitaron ${partNumber} archivos .mcstructure de hasta 64×64 bloques (${totalX} columnas × ${totalZ} filas). Si el navegador pregunta, permite las descargas múltiples.`;
+};
+$('exportPack').onclick=async()=>{
+ if(!blockMap.length)return;
+ const tile=64;
+ const totalX=Math.ceil(fullCanvas.width/tile),totalZ=Math.ceil(fullCanvas.height/tile);
+ const total=totalX*totalZ;
+ let partNumber=0;
+ for(let z=0;z<fullCanvas.height;z+=tile){
+  for(let x=0;x<fullCanvas.width;x+=tile){
+   partNumber++;
+   const bounds={x,z,w:Math.min(tile,fullCanvas.width-x),h:Math.min(tile,fullCanvas.height-z)};
+   const filename=`automapart_parte_${String(partNumber).padStart(2,'0')}_${bounds.w}x${bounds.h}`;
+   await saveMcpack(bounds,filename);
+   await new Promise(resolve=>setTimeout(resolve,450));
+  }
+ }
+ $('status').textContent=`Se solicitaron ${total} paquetes .mcpack de hasta 64×64 bloques (${totalX} columnas × ${totalZ} filas). Permite las descargas múltiples si el navegador lo pregunta.`;
+};
 $('exportAllParts').onclick=async()=>{
  for(const p of partsData)await saveMcpack({x:p.x,z:p.y,w:p.w,h:p.h},'automapart-parte-'+p.index);
 };
