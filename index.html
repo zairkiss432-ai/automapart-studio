@@ -1,255 +1,299 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#17251d">
 <title>AutoMapart Studio</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#101820;color:#fff;font-family:Arial,sans-serif}
-header{background:#182b38;padding:20px;text-align:center}
-header h1{margin:0;color:#65e6b4}
-main{max-width:900px;margin:auto;padding:15px}
-.panel{background:#1b2b38;padding:16px;border-radius:14px;margin:14px 0}
-h2{font-size:19px;color:#65e6b4}
-label{display:block;margin:12px 0 6px}
-input,select,button{width:100%;padding:12px;border-radius:9px;border:0;margin:5px 0;font-size:15px}
-button{background:#65e6b4;color:#10251e;font-weight:bold}
-button:disabled{opacity:.4}
-canvas{max-width:100%;height:auto;background:#263744;border-radius:8px}
-.preview{display:flex;justify-content:center;overflow:auto}
-.parts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.part{background:#263744;padding:10px;border-radius:10px;min-width:0}
-.part canvas{width:100%}
-small{color:#b8c9d4}
-.rowbuttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+:root{color-scheme:dark;--bg:#101914;--panel:#1b2921;--panel2:#24352a;--line:#3b5544;--green:#83d49a;--text:#f1f6f1;--muted:#b6c6ba}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px system-ui,Arial,sans-serif}
+header{padding:24px 16px;text-align:center;background:linear-gradient(135deg,#1b3828,#17251d);border-bottom:1px solid var(--line)}
+header h1{margin:0 0 6px;font-size:clamp(25px,5vw,38px)}header p{margin:0;color:var(--muted)}
+main{width:min(1000px,100% - 24px);margin:18px auto 48px;display:grid;gap:16px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px}
+h2{font-size:20px;margin:0 0 12px}h3{font-size:17px;margin:14px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+label{display:block;color:var(--muted);font-size:14px;margin-bottom:5px}
+input,select,button{font:inherit}input[type="number"],select,input[type="file"]{width:100%;padding:10px;border-radius:9px;border:1px solid var(--line);background:#101914;color:var(--text)}
+input[type="checkbox"],input[type="radio"]{accent-color:var(--green)}
+.materials{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}
+.materials label,.choice{display:flex;align-items:center;gap:8px;background:var(--panel2);padding:9px;border-radius:9px;color:var(--text);margin:0}
+button,.btn{display:inline-block;border:0;border-radius:10px;padding:11px 15px;background:var(--green);color:#102017;font-weight:700;text-decoration:none;cursor:pointer}
+button.secondary{background:#34483a;color:var(--text);border:1px solid var(--line)}
+button:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.note{color:var(--muted);font-size:13px;line-height:1.5}.status{margin-top:10px;color:var(--green);white-space:pre-wrap}
+canvas{max-width:100%;height:auto;image-rendering:pixelated;background:#0a0f0b;border:1px solid var(--line);border-radius:8px}
+.preview{display:grid;gap:12px}.part{background:#142019;border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}
+.part canvas{width:100%;max-width:360px}.part h3{margin-top:0}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+a{color:var(--green)}.hidden{display:none!important}
+#guide{max-height:360px;overflow:auto;background:#101914;padding:12px;border-radius:9px;white-space:pre-wrap;font:13px ui-monospace,monospace}
 </style>
 </head>
 <body>
-<header>
-<h1>🗺️ AutoMapart Studio</h1>
-<p>Tu creador de Maparts para Minecraft Bedrock</p>
-</header>
+<header><h1>🍱 AutoMapart Studio</h1><p>Crea maparts planos para Minecraft Bedrock</p></header>
 <main>
-<div class="panel">
-<h2>1. Elegir imagen</h2>
-<input type="file" id="file" accept="image/*">
-<small>Selecciona una imagen desde tu celular.</small>
+<section>
+<h2>1. Cargar imagen</h2>
+<input id="imageFile" type="file" accept="image/*">
+<p class="note">El mapart se prepara como una imagen plana. El alto de construcción es siempre de 1 bloque.</p>
+</section>
+<section>
+<h2>2. Tamaño del mapart</h2>
+<div class="grid">
+<div><label for="preset">Tamaño</label><select id="preset">
+<option value="128,128">128 × 128</option><option value="256,256">256 × 256</option>
+<option value="128,256">128 × 256</option><option value="256,128">256 × 128</option>
+<option value="384,384">384 × 384</option><option value="384,256">384 × 256</option>
+<option value="256,384">256 × 384</option><option value="custom">Personalizado</option></select></div>
+<div><label for="customW">Ancho personalizado</label><input id="customW" type="number" min="1" max="1024" value="128"></div>
+<div><label for="customH">Largo personalizado</label><input id="customH" type="number" min="1" max="1024" value="128"></div>
 </div>
-
-<div class="panel">
-<h2>2. Configuración del Mapart</h2>
-<label>Tamaño</label>
-<select id="size">
-<option>128x128</option>
-<option>256x256</option>
-<option>128x256</option>
-<option>256x128</option>
-<option>384x384</option>
-<option>384x256</option>
-<option>256x384</option>
-<option value="custom">Personalizado</option>
-</select>
-<div id="custom" style="display:none">
-<label>Ancho</label><input id="w" type="number" value="128" min="1" max="384">
-<label>Alto</label><input id="h" type="number" value="128" min="1" max="384">
+</section>
+<section>
+<h2>3. Elegir materiales</h2>
+<p class="note">Puedes marcar uno o varios materiales. El programa aproxima los colores de la imagen a una paleta sencilla.</p>
+<div class="actions"><button class="secondary" id="allMaterials">Seleccionar todos</button><button class="secondary" id="noMaterials">Deseleccionar todos</button></div>
+<div class="materials" id="materials">
+<label><input type="checkbox" value="Concreto" checked> Concreto</label>
+<label><input type="checkbox" value="Terracota"> Terracota</label>
+<label><input type="checkbox" value="Lana"> Lana</label>
+<label><input type="checkbox" value="Piedra"> Piedra</label>
+<label><input type="checkbox" value="Madera"> Madera</label>
+<label><input type="checkbox" value="Cuarzo"> Cuarzo</label>
+<label><input type="checkbox" value="Ladrillos"> Ladrillos</label>
+<label><input type="checkbox" value="Prismarina"> Prismarina</label>
+<label><input type="checkbox" value="Pizarra profunda"> Pizarra profunda</label>
+<label><input type="checkbox" value="Cobre"> Cobre</label>
+<label><input type="checkbox" value="Arena"> Arena</label>
+<label><input type="checkbox" value="Arenisca"> Arenisca</label>
+<label><input type="checkbox" value="Cristal"> Cristal</label>
 </div>
-<label>Materiales</label>
-<select id="material">
-<option value="all">Todos los materiales</option>
-<option value="concrete">Concreto</option>
-<option value="terracotta">Terracota</option>
-<option value="wool">Lana</option>
-<option value="stone">Piedra</option>
-<option value="wood">Madera</option>
-<option value="quartz">Cuarzo</option>
-</select>
-<p><small>Grosor del Mapart: 1 bloque. Vista superior.</small></p>
-<button id="generate">Crear Mapart</button>
+</section>
+<section>
+<h2>4. Dividir en partes</h2>
+<div class="grid">
+<div><label for="partW">Ancho de cada parte (bloques)</label><input id="partW" type="number" min="1" value="64"></div>
+<div><label for="partH">Largo de cada parte (bloques)</label><input id="partH" type="number" min="1" value="64"></div>
+<div><label for="partCols">O columnas</label><input id="partCols" type="number" min="1" value="2"></div>
+<div><label for="partRows">O filas</label><input id="partRows" type="number" min="1" value="2"></div>
 </div>
-
-<div class="panel">
-<h2>3. Vista previa</h2>
-<div class="preview"><canvas id="preview"></canvas></div>
-<p id="info">Carga una imagen para comenzar.</p>
-</div>
-
-<div class="panel">
-<h2>4. Dividir en 4 partes</h2>
-<div class="parts">
-<div class="part">Parte 1<canvas id="p0"></canvas><button onclick="downloadPart(0)">Descargar</button></div>
-<div class="part">Parte 2<canvas id="p1"></canvas><button onclick="downloadPart(1)">Descargar</button></div>
-<div class="part">Parte 3<canvas id="p2"></canvas><button onclick="downloadPart(2)">Descargar</button></div>
-<div class="part">Parte 4<canvas id="p3"></canvas><button onclick="downloadPart(3)">Descargar</button></div>
-</div>
-</div>
-
-<div class="panel">
-<h2>5. Construcción por filas</h2>
-<p>Fila actual: <strong id="rowNumber">1</strong></p>
-<div class="rowbuttons">
-<button onclick="changeRow(-1)">Fila anterior</button>
-<button onclick="changeRow(1)">Fila siguiente</button>
-</div>
-<canvas id="rowCanvas"></canvas>
-<button onclick="downloadRow()">Descargar fila</button>
-</div>
-
-<div class="panel">
-<h2>6. Materiales necesarios</h2>
-<div id="materials">Primero crea un Mapart.</div>
-<button onclick="downloadCSV()">Descargar lista CSV</button>
-<button onclick="downloadGuide()">Descargar guía TXT</button>
-</div>
+<p class="note">Se divide desde la esquina superior izquierda. Los bordes finales se ajustan automáticamente para no perder bloques.</p>
+</section>
+<section>
+<h2>5. Crear mapart</h2>
+<div class="actions"><button id="generate">Generar mapart y partes</button><button class="secondary" id="downloadFull" disabled>Descargar mapart PNG</button></div>
+<div class="actions"><button id="exportStructure" disabled>Descargar .mcstructure</button><button id="exportPack" disabled>Descargar .mcpack</button><button id="exportAllParts" class="secondary" disabled>Descargar partes .mcpack</button></div>
+<p class="note">Exporta bloques reales de Minecraft Bedrock en estructuras NBT. Para crear paquetes .mcpack se necesita conexión a Internet para cargar el compresor ZIP.</p>
+<div id="status" class="status" aria-live="polite"></div>
+<div class="preview"><div><h3>Vista previa completa</h3><canvas id="fullCanvas"></canvas></div><div id="parts" class="grid"></div></div>
+</section>
+<section>
+<h2>6. Construcción manual</h2>
+<p class="note">Guía por filas y conteo aproximado de materiales para construir a mano.</p>
+<div class="actions"><button id="makeGuide" class="secondary" disabled>Crear guía de construcción</button><button id="downloadTxt" class="secondary" disabled>Descargar TXT</button><button id="downloadCsv" class="secondary" disabled>Descargar CSV</button></div>
+<pre id="guide">Primero genera un mapart.</pre>
+</section>
+<section>
+<h2>7. HoloBuild / HoloPrint</h2>
+<p>Abre HoloPrint para continuar el flujo de hologramas:</p>
+<p><a class="btn" href="https://holoprint-mc.github.io/" target="_blank" rel="noopener">Hacer HoloBuild ↗</a></p>
+<p class="note">Esta versión crea archivos .mcstructure reales y paquetes .mcpack con estructuras dentro. Importa el .mcpack en Minecraft, activa el paquete de comportamiento en tu mundo y usa el comando incluido en LEEME.txt.</p>
+</section>
 </main>
-
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-let original=null,generated=null,parts=[],row=0,counts={};
-const canvases=[$('p0'),$('p1'),$('p2'),$('p3')];
-
-$('size').onchange=()=>{
-$('custom').style.display=$('size').value==='custom'?'block':'none';
+let sourceImage=null, fullCanvas=$('fullCanvas'), partsData=[], guideText='', colorMap=[], blockMap=[];
+const blockIds={
+'Concreto':['white','orange','magenta','light_blue','yellow','lime','pink','gray','light_gray','cyan','purple','blue','brown','green','red','black'].map(c=>'minecraft:'+c+'_concrete'),
+'Terracota':['white','orange','magenta','light_blue','yellow','lime','pink','gray','light_gray','cyan','purple','blue','brown','green','red','black'].map(c=>'minecraft:'+c+'_terracotta'),
+'Lana':['white','orange','magenta','light_blue','yellow','lime','pink','gray','light_gray','cyan','purple','blue','brown','green','red','black'].map(c=>'minecraft:'+c+'_wool'),
+'Piedra':['minecraft:stone','minecraft:cobblestone','minecraft:andesite'],
+'Madera':['minecraft:oak_planks','minecraft:spruce_planks','minecraft:birch_planks'],
+'Cuarzo':['minecraft:quartz_block','minecraft:smooth_quartz'],
+'Ladrillos':['minecraft:bricks','minecraft:red_nether_bricks'],
+'Prismarina':['minecraft:prismarine','minecraft:prismarine_bricks','minecraft:dark_prismarine'],
+'Pizarra profunda':['minecraft:deepslate','minecraft:cobbled_deepslate'],
+'Cobre':['minecraft:copper_block','minecraft:exposed_copper','minecraft:oxidized_copper'],
+'Arena':['minecraft:sand','minecraft:red_sand'],
+'Arenisca':['minecraft:sandstone','minecraft:cut_sandstone'],
+'Cristal':['minecraft:glass','minecraft:light_blue_stained_glass']
 };
-
-$('file').onchange=e=>{
-const f=e.target.files[0];
-if(!f)return;
-const img=new Image();
-img.onload=()=>{original=img;$('info').textContent='Imagen cargada. Ya puedes crear tu Mapart.'};
-img.src=URL.createObjectURL(f);
-};
-
 const palettes={
-concrete:[
-['Blanco','#d9d9d9'],['Naranja','#e76b20'],['Magenta','#b02e9b'],
-['Azul claro','#3ab3da'],['Amarillo','#f0c51c'],['Verde lima','#70b919'],
-['Rosa','#ed8dac'],['Gris','#414141'],['Gris claro','#999999'],
-['Cian','#168b9c'],['Morado','#64209c'],['Azul','#303c9c'],
-['Marrón','#603b20'],['Verde','#496b20'],['Rojo','#a51f20'],['Negro','#171717']
-],
-terracotta:[
-['Blanca','#d1b1a1'],['Naranja','#a14b22'],['Magenta','#95576c'],
-['Azul claro','#706c8a'],['Amarilla','#ba8524'],['Verde lima','#677534'],
-['Rosa','#a15352'],['Gris','#392a25'],['Gris claro','#876b62'],
-['Cian','#565b5b'],['Morada','#764456'],['Azul','#4a3b5b'],
-['Marrón','#4d3324'],['Verde','#4b532e'],['Roja','#8e3c2e'],['Negra','#251610']
-],
-wool:[
-['Blanca','#eeeeee'],['Naranja','#e87520'],['Magenta','#b52c9c'],
-['Azul claro','#45b8d4'],['Amarilla','#eecb25'],['Verde lima','#75b82a'],
-['Rosa','#e88ca9'],['Gris','#454545'],['Gris claro','#999999'],
-['Cian','#159c9a'],['Morada','#7131a2'],['Azul','#343e9d'],
-['Marrón','#65412b'],['Verde','#547b2b'],['Roja','#a92122'],['Negra','#191919']
-],
-stone:[
-['Piedra','#858585'],['Roca oscura','#505050'],['Andesita','#777777'],['Diorita','#bcbcbc']
-],
-wood:[
-['Roble','#9a713d'],['Abeto','#684b31'],['Abedul','#d6c48b'],['Jungla','#a77a51']
-],
-quartz:[
-['Cuarzo','#e7e0d5'],['Cuarzo oscuro','#bcb4a8']
-]
+'Concreto':[
+[207,213,214],[224,97,0],[169,48,159],[36,137,199],
+[241,175,21],[94,169,24],[237,141,172],[55,58,62],
+[125,125,115],[21,119,136],[100,32,156],[45,48,143],
+[96,60,32],[73,91,36],[142,32,32],[8,10,15]],
+'Terracota':[
+[209,178,161],[161,83,37],[149,88,108],[113,108,137],
+[186,133,35],[103,117,53],[160,77,78],[57,42,35],
+[135,107,98],[86,91,91],[118,70,86],[74,59,91],
+[77,51,36],[76,83,42],[143,61,47],[37,22,16]],
+'Lana':[
+[234,236,237],[241,118,20],[189,68,179],[58,175,217],
+[249,198,40],[112,185,25],[237,141,172],[62,68,71],
+[142,142,134],[21,137,145],[122,42,173],[53,57,157],
+[114,71,40],[84,109,27],[161,39,34],[21,21,26]],
+'Piedra':[[125,125,125],[90,90,90],[160,160,160]],
+'Madera':[[145,100,55],[105,70,40],[190,145,85]],
+'Cuarzo':[[240,238,230],[220,215,200]],
+'Ladrillos':[[150,65,55],[175,90,65]],
+'Prismarina':[[65,145,135],[45,105,105],[95,175,155]],
+'Pizarra profunda':[[55,60,65],[75,80,85]],
+'Cobre':[[185,105,65],[100,145,120],[65,105,95]],
+'Arena':[[220,205,150],[195,175,120]],
+'Arenisca':[[215,190,130],[190,155,95]],
+'Cristal':[[185,220,230],[220,240,245]]
 };
-
-function hexRGB(hex){return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))}
-function nearest(r,g,b,palette){
-let best=palette[0],distance=Infinity;
-palette.forEach(item=>{
-const c=hexRGB(item[1]);
-const d=(r-c[0])**2+(g-c[1])**2+(b-c[2])**2;
-if(d<distance){distance=d;best=item}
+const materialInputs=()=>[...document.querySelectorAll('#materials input:checked')];
+$('imageFile').addEventListener('change',e=>{
+ const f=e.target.files[0];if(!f)return;
+ const url=URL.createObjectURL(f),img=new Image();
+ img.onload=()=>{sourceImage=img;$('status').textContent='Imagen cargada. Elige el tamaño y genera tu mapart.';URL.revokeObjectURL(url)};
+ img.onerror=()=>{$('status').textContent='No se pudo abrir esa imagen.'};
+ img.src=url;
 });
-return best;
+$('preset').addEventListener('change',()=>{
+ if($('preset').value!=='custom'){const [w,h]=$('preset').value.split(',');$('customW').value=w;$('customH').value=h;}
+});
+$('allMaterials').onclick=()=>document.querySelectorAll('#materials input').forEach(x=>x.checked=true);
+$('noMaterials').onclick=()=>document.querySelectorAll('#materials input').forEach(x=>x.checked=false);
+function selectedPalette(){
+ const names=materialInputs().map(x=>x.value);
+ return names.flatMap(name=>(palettes[name]||[]).map((rgb,i)=>({name,rgb,id:(blockIds[name]||[])[i]})).filter(p=>p.id));
 }
-
+function nearest(rgb,palette){
+ let best=palette[0],dist=Infinity;
+ for(const p of palette){const d=(rgb[0]-p.rgb[0])**2+(rgb[1]-p.rgb[1])**2+(rgb[2]-p.rgb[2])**2;if(d<dist){dist=d;best=p;}}
+ return best;
+}
+function makeCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
+function downloadBlob(blob,name){const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+function canvasBlob(canvas,name){canvas.toBlob(b=>{if(b)downloadBlob(b,name)},'image/png');}
+function splitParts(){
+ const w=fullCanvas.width,h=fullCanvas.height;
+ const pw=Math.max(1,parseInt($('partW').value)||64),ph=Math.max(1,parseInt($('partH').value)||64);
+ const cols=Math.max(1,parseInt($('partCols').value)||Math.ceil(w/pw)),rows=Math.max(1,parseInt($('partRows').value)||Math.ceil(h/ph));
+ const useCounts=$('partCols').dataset.active==='yes';
+ const stepW=useCounts?Math.ceil(w/cols):pw,stepH=useCounts?Math.ceil(h/rows):ph;
+ partsData=[];$('parts').innerHTML='';
+ for(let y=0;y<h;y+=stepH)for(let x=0;x<w;x+=stepW){
+  const cw=Math.min(stepW,w-x),ch=Math.min(stepH,h-y),c=makeCanvas(cw,ch);
+  c.getContext('2d').drawImage(fullCanvas,x,y,cw,ch,0,0,cw,ch);
+  const index=partsData.length+1;partsData.push({canvas:c,x,y,w:cw,h:ch,index});
+  const box=document.createElement('div');box.className='part';
+  const title=document.createElement('h3');title.textContent=`Parte ${index} — ${cw} × ${ch}`;
+  const meta=document.createElement('p');meta.className='note';meta.textContent=`Posición: X ${x}, Y ${y}`;
+  const img=makeCanvas(cw,ch);img.getContext('2d').drawImage(c,0,0);img.style.width='100%';img.style.maxWidth='360px';
+  const btn=document.createElement('button');btn.textContent='Descargar PNG';btn.onclick=()=>canvasBlob(c,`mapart-parte-${index}.png`);
+  box.append(title,meta,img,btn);$('parts').append(box);
+ }
+}
+$('partCols').addEventListener('input',()=>{$('partCols').dataset.active='yes'});
+$('partRows').addEventListener('input',()=>{$('partCols').dataset.active='yes'});
+$('partW').addEventListener('input',()=>{$('partCols').dataset.active='no'});
+$('partH').addEventListener('input',()=>{$('partCols').dataset.active='no'});
 $('generate').onclick=()=>{
-if(!original){alert('Primero selecciona una imagen.');return}
-let w,h;
-if($('size').value==='custom'){
-w=+$('w').value;h=+$('h').value;
-}else{
-[w,h]=$('size').value.split('x').map(Number);
+ if(!sourceImage){$('status').textContent='Primero carga una imagen.';return;}
+ const palette=selectedPalette();if(!palette.length){$('status').textContent='Selecciona al menos un material.';return;}
+ const w=Math.max(1,Math.min(1024,parseInt($('customW').value)||128)),h=Math.max(1,Math.min(1024,parseInt($('customH').value)||128));
+ fullCanvas.width=w;fullCanvas.height=h;
+ const temp=makeCanvas(w,h),ctx=temp.getContext('2d',{willReadFrequently:true});
+ ctx.drawImage(sourceImage,0,0,w,h);const data=ctx.getImageData(0,0,w,h),out=fullCanvas.getContext('2d').createImageData(w,h);
+ colorMap=Array.from({length:h},()=>Array(w).fill(null));blockMap=Array.from({length:h},()=>Array(w).fill('minecraft:stone'));
+ for(let i=0;i<data.data.length;i+=4){
+  const p=nearest([data.data[i],data.data[i+1],data.data[i+2]],palette),j=i/4,x=j%w,y=Math.floor(j/w);
+  out.data[i]=p.rgb[0];out.data[i+1]=p.rgb[1];out.data[i+2]=p.rgb[2];out.data[i+3]=255;colorMap[y][x]=p.name;blockMap[y][x]=p.id;
+ }
+ fullCanvas.getContext('2d').putImageData(out,0,0);
+ splitParts();$('downloadFull').disabled=false;$('makeGuide').disabled=false;$('exportStructure').disabled=false;$('exportPack').disabled=false;$('exportAllParts').disabled=false;
+ $('status').textContent=`Mapart creado: ${w} × ${h} bloques/píxeles. Partes generadas: ${partsData.length}.`;
+};
+$('downloadFull').onclick=()=>canvasBlob(fullCanvas,'automapart-studio.png');
+function buildGuide(){
+ if(!colorMap.length)return;
+ const counts={};let lines=[];
+ for(let y=0;y<colorMap.length;y++){
+  const row={};for(const name of colorMap[y]){row[name]=(row[name]||0)+1;counts[name]=(counts[name]||0)+1;}
+  lines.push(`Fila ${y+1}: `+Object.entries(row).map(([n,v])=>`${n}: ${v}`).join(' | '));
+ }
+ const summary=Object.entries(counts).map(([n,v])=>`${n}: ${v} bloques (${Math.floor(v/64)} stacks + ${v%64})`).join('\n');
+ guideText=`AUTOMAPART STUDIO — GUÍA MANUAL\nTamaño: ${colorMap[0].length} × ${colorMap.length} (alto: 1 bloque)\n\nMATERIALES TOTALES\n${summary}\n\nDETALLE POR FILA\n${lines.join('\n')}\n`;
+ $('guide').textContent=guideText;$('downloadTxt').disabled=false;$('downloadCsv').disabled=false;
 }
-if(!w||!h||w>384||h>384){alert('Usa medidas entre 1 y 384.');return}
-const source=document.createElement('canvas');
-source.width=w;source.height=h;
-const sctx=source.getContext('2d');
-sctx.fillStyle='#ffffff';sctx.fillRect(0,0,w,h);
-sctx.drawImage(original,0,0,w,h);
-const data=sctx.getImageData(0,0,w,h);
-const family=$('material').value;
-let palette=family==='all'?Object.values(palettes).flat():palettes[family];
-const unique=[...new Map(palette.map(p=>[p[0],p])).values()];
-counts={};
-generated=document.createElement('canvas');
-generated.width=w;generated.height=h;
-const ctx=generated.getContext('2d');
-const output=ctx.createImageData(w,h);
-for(let i=0;i<data.data.length;i+=4){
-const color=nearest(data.data[i],data.data[i+1],data.data[i+2],unique);
-const rgb=hexRGB(color[1]);
-output.data[i]=rgb[0];output.data[i+1]=rgb[1];output.data[i+2]=rgb[2];output.data[i+3]=255;
-counts[color[0]]=(counts[color[0]]||0)+1;
-}
-ctx.putImageData(output,0,0);
-$('preview').width=w;$('preview').height=h;
-$('preview').getContext('2d').drawImage(generated,0,0);
-const midX=Math.ceil(w/2),midY=Math.ceil(h/2);
-const areas=[[0,0,midX,midY],[midX,0,w-midX,midY],[0,midY,midX,h-midY],[midX,midY,w-midX,h-midY]];
-parts=areas.map(([x,y,pw,ph])=>{
-const c=document.createElement('canvas');c.width=pw;c.height=ph;
-c.getContext('2d').drawImage(generated,x,y,pw,ph,0,0,pw,ph);
-return c;
-});
-parts.forEach((p,i)=>{
-canvases[i].width=p.width;canvases[i].height=p.height;
-canvases[i].getContext('2d').drawImage(p,0,0);
-});
-row=0;showRow();
-$('info').textContent=`Mapart creado: ${w} x ${h} bloques. Grosor: 1 bloque.`;
-showMaterials();
+$('makeGuide').onclick=buildGuide;
+$('downloadTxt').onclick=()=>downloadBlob(new Blob([guideText],{type:'text/plain;charset=utf-8'}),'guia-automapart.txt');
+$('downloadCsv').onclick=()=>{
+ const rows=['Fila,Material,Cantidad'];
+ for(let y=0;y<colorMap.length;y++){const c={};for(const n of colorMap[y])c[n]=(c[n]||0)+1;for(const [n,v] of Object.entries(c))rows.push(`${y+1},"${n}",${v}`);}
+ downloadBlob(new Blob([rows.join('\n')],{type:'text/csv;charset=utf-8'}),'materiales-por-fila.csv');
 };
 
-function download(canvas,name){
-const a=document.createElement('a');
-a.download=name+'.png';a.href=canvas.toDataURL('image/png');a.click();
+// Generador Bedrock .mcstructure: NBT little-endian, formato 1 compatible.
+class NBTWriter{
+ constructor(){this.a=[];}
+ u8(v){this.a.push(v&255);}
+ i16(v){this.u8(v);this.u8(v>>8);}
+ i32(v){this.u8(v);this.u8(v>>8);this.u8(v>>16);this.u8(v>>24);}
+ str(s){const b=new TextEncoder().encode(s);this.i16(b.length);for(const x of b)this.u8(x);}
+ head(t,n){this.u8(t);this.str(n);}
+ end(){this.u8(0);}
+ intTag(n,v){this.head(3,n);this.i32(v);}
+ stringTag(n,v){this.head(8,n);this.str(v);}
+ compound(n){this.head(10,n);}
+ list(n,t,len){this.head(9,n);this.u8(t);this.i32(len);}
+ intList(a){this.u8(3);this.i32(a.length);for(const v of a)this.i32(v);}
 }
-function downloadPart(i){if(parts[i])download(parts[i],'Mapart_parte_'+(i+1))}
-function showRow(){
-if(!generated)return;
-const c=$('rowCanvas'),ctx=c.getContext('2d');
-c.width=generated.width;c.height=1;
-ctx.drawImage(generated,0,row,generated.width,1,0,0,generated.width,1);
-$('rowNumber').textContent=(row+1)+' / '+generated.height;
+function makeMcstructure(x0,z0,width,height){
+ const names=[],lookup=new Map(),indices=[];
+ for(let x=0;x<width;x++)for(let z=0;z<height;z++){
+  const id=blockMap[z0+z][x0+x];
+  if(!lookup.has(id)){lookup.set(id,names.length);names.push(id);}
+  indices.push(lookup.get(id));
+ }
+ const w=new NBTWriter();
+ w.u8(10);w.str('');
+ w.intTag('format_version',1);
+ w.list('size',3,3);w.i32(width);w.i32(1);w.i32(height);
+ w.compound('structure');
+ w.list('block_indices',9,2);w.intList(indices);w.intList(new Array(indices.length).fill(-1));
+ w.list('entities',10,0);
+ w.compound('palette');w.compound('default');
+ w.list('block_palette',10,names.length);
+ for(const id of names){
+  w.compound('');w.stringTag('name',id);w.compound('states');w.end();w.intTag('version',18168865);w.end();
+ }
+ w.compound('block_position_data');w.end();w.end();w.end();w.end();
+ w.list('structure_world_origin',3,3);w.i32(0);w.i32(0);w.i32(0);w.end();
+ return new Uint8Array(w.a);
 }
-function changeRow(n){
-if(!generated)return;
-row=Math.max(0,Math.min(generated.height-1,row+n));showRow();
+function fullBounds(){return {x:0,z:0,w:fullCanvas.width,h:fullCanvas.height};}
+function saveStructure(bounds,name){
+ const data=makeMcstructure(bounds.x,bounds.z,bounds.w,bounds.h);
+ downloadBlob(new Blob([data],{type:'application/octet-stream'}),name+'.mcstructure');
 }
-function downloadRow(){if(generated)download($('rowCanvas'),'Mapart_fila_'+(row+1))}
-function showMaterials(){
-$('materials').innerHTML=Object.entries(counts).map(([name,n])=>
-`<p>${name}: <b>${n}</b> bloques — ${Math.ceil(n/64)} stacks de 64</p>`
-).join('');
+async function saveMcpack(bounds,name){
+ if(!window.JSZip){alert('No se pudo cargar JSZip. Comprueba tu conexión a Internet y vuelve a intentar.');return;}
+ const zip=new JSZip(),uuid=()=>crypto.randomUUID();
+ zip.file('manifest.json',JSON.stringify({
+  format_version:2,
+  header:{name:'AutoMapart Studio - '+name,description:'Mapart para Minecraft Bedrock 26.66',uuid:uuid(),version:[1,0,0],min_engine_version:[1,26,60]},
+  modules:[{type:'data',uuid:uuid(),version:[1,0,0]}]
+ },null,2));
+ zip.file('structures/mapart.mcstructure',makeMcstructure(bounds.x,bounds.z,bounds.w,bounds.h));
+ zip.file('functions/cargar.mcfunction','structure load mystructure:mapart ~~~\\n');
+ zip.file('LEEME.txt','Activa este paquete de comportamiento en tu mundo.\\nLuego ejecuta: /structure load mystructure:mapart ~~~\\nTamaño: '+bounds.w+' x 1 x '+bounds.h+' bloques.\\n');
+ const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE'});
+ downloadBlob(blob,name+'.mcpack');
 }
-function downloadCSV(){
-if(!generated)return alert('Primero crea un Mapart.');
-let csv='Material,Bloques,Stacks de 64\n';
-Object.entries(counts).forEach(([name,n])=>csv+=`${name},${n},${Math.ceil(n/64)}\n`);
-saveText(csv,'materiales_mapart.csv','text/csv');
-}
-function downloadGuide(){
-if(!generated)return alert('Primero crea un Mapart.');
-saveText(`AUTOMAPART STUDIO\nMapart de ${generated.width} x ${generated.height}\nGrosor: 1 bloque\n\nConstruye desde la fila 1 hasta la última.\nUsa las 4 partes descargadas como referencia.\nCada píxel representa un bloque visto desde arriba.\n`,'guia_mapart.txt','text/plain');
-}
-function saveText(content,name,type){
-const a=document.createElement('a');
-a.href=URL.createObjectURL(new Blob([content],{type}));
-a.download=name;a.click();URL.revokeObjectURL(a.href);
-}
+$('exportStructure').onclick=()=>{if(blockMap.length)saveStructure(fullBounds(),'automapart-completo');};
+$('exportPack').onclick=()=>{if(blockMap.length)saveMcpack(fullBounds(),'automapart-completo');};
+$('exportAllParts').onclick=async()=>{
+ for(const p of partsData)await saveMcpack({x:p.x,z:p.y,w:p.w,h:p.h},'automapart-parte-'+p.index);
+};
+
 </script>
 </body>
 </html>
